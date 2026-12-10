@@ -326,7 +326,7 @@ const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','S
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const tglTxt=t=>{const [y,m,d]=t.split('-');return +d+' '+BLN[+m-1].slice(0,3)};
 /* ====== ATUR DI SINI: tempel URL Web App Apps Script (berakhiran /exec) ====== */
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbxWa0M3R1DFEeR3DSE2cL9_bUS-94qghCOsCo4H3YIwAa7bA__q7cWITuer7-ql_2F6/exec';
 /* =========================================================================== */
 let admins=[],users=[],cfg={title:'Laporan Penghasilan',subtitle:'',divisi:[]};
 const guessDiv=a=>{const m=String(a).match(/\(([^)]+)\)\s*$/);if(m)return m[1].trim().toUpperCase();if(/\bAI$/i.test(a))return 'AI';return 'LAINNYA'};
