@@ -42,6 +42,7 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 .filters label{display:grid;gap:3px;font-size:13px;color:var(--mut);font-weight:700}
 .filters select,.filters input{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--fld);padding:0 10px}
 #status{font-size:13px;color:var(--mut);margin-left:auto}
+.dfw{display:grid;gap:3px}.flab{font-size:13px;color:var(--mut);font-weight:600}#dChips{margin:0}#dCus{align-self:end;min-height:44px;align-items:center}
 .brand{display:grid;line-height:1.15}.brand small{font-size:13px;opacity:.7}
 .acct{display:flex;align-items:center;gap:10px;font-size:14px}.acct button{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}
 .av{width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
@@ -67,7 +68,8 @@ body.locked header nav,body.locked header .acct,body.locked .view,body.locked #f
 </form></section>
 
 <section class="band" style="padding-bottom:0" id="fwrap"><div class="wrap filters" id="filters">
-<label>Periode<select id="fBulan"></select></label>
+<div class="dfw"><span class="flab">Periode</span><div class="pchips" id="dChips" role="group" aria-label="Pilih periode"><button type="button" data-m="hari-ini">Hari ini</button><button type="button" data-m="7hari">7 hari</button><button type="button" data-m="bulan-ini">Bulan ini</button><button type="button" data-m="bulan-lalu">Bulan lalu</button><button type="button" data-m="custom">Custom</button></div></div>
+<span id="dCus" class="cus" hidden><label>Dari<input type="date" id="dFrom"></label><label>Sampai<input type="date" id="dTo"></label></span>
 <label>Divisi<select id="fDiv"><option value="">Semua divisi</option></select></label>
 <span id="status">Memuat data…</span><button id="bSync" type="button">Muat ulang</button>
 </div></section>
@@ -368,11 +370,14 @@ $('#fwrap').hidden=v!=='ringkasan'&&v!=='data';if(v==='ringkasan')draw();if(v===
 addEventListener('hashchange',route);
 
 /* ---------- filters ---------- */
-function filtered(){const b=$('#fBulan').value,d=$('#fDiv').value;return all.filter(e=>(!b||e.tgl.startsWith(b))&&(!d||e.divisi===d))}
+let dper={mode:'bulan-ini',from:'',to:''};
+function dRange(){const t=today(),mon=m=>({a:m+'-01',b:monthEnd(m),label:BLN[+m.slice(5)-1]+' '+m.slice(0,4)});
+switch(dper.mode){case 'hari-ini':return {a:t,b:t,label:'hari ini'};case '7hari':return {a:addDay(t,-6),b:t,label:'7 hari terakhir'};
+case 'bulan-lalu':return mon(prevMonth(t.slice(0,7)));case 'custom':{let a=dper.from||t,b=dper.to||t;if(a>b)[a,b]=[b,a];return {a,b,label:rangeTxt(a,b)}}default:return mon(t.slice(0,7))}}
+function syncD(){document.querySelectorAll('#dChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===dper.mode));$('#dCus').hidden=dper.mode!=='custom';if(dper.mode==='custom'){$('#dFrom').value=dper.from;$('#dTo').value=dper.to}}
+function filtered(){const R=dRange(),d=$('#fDiv').value;return all.filter(e=>e.tgl>=R.a&&e.tgl<=R.b&&(!d||e.divisi===d))}
 function fillFilters(){
-const months=[...new Set(all.map(e=>e.tgl.slice(0,7)))].sort().reverse();const cur=$('#fBulan').value;
-$('#fBulan').innerHTML=months.map(m=>`<option value="${esc(m)}">${BLN[+m.slice(5)-1]} ${esc(m.slice(0,4))}</option>`).join('')+'<option value="">Semua periode</option>';
-$('#fBulan').value=fillFilters.done&&(cur===''||months.includes(cur))?cur:(months[0]||'');
+syncD();
 const divs=[...new Set([...cfg.divisi,...all.map(e=>e.divisi)])].sort();const cd=$('#fDiv').value;
 $('#fDiv').innerHTML='<option value="">Semua divisi</option>'+divs.map(d=>`<option>${esc(d)}</option>`).join('');$('#fDiv').value=divs.includes(cd)?cd:'';
 fillFilters.done=true}
@@ -386,13 +391,15 @@ const dl=divList();if(curD&&!dl.includes(curD))dl.push(curD);
 $('#iDiv').innerHTML=dl.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');$('#iDiv').value=curD||divOf(curA);
 $('#sAdmDiv').innerHTML=divList().map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}
 const myAdmin=()=>me?admins.find(a=>a.username&&a.username===me.username&&a.aktif!==false):null;
-$('#fBulan').onchange=$('#fDiv').onchange=()=>render();
+$('#fDiv').onchange=()=>render();
+$('#dChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;dper.mode=b.dataset.m;if(dper.mode==='custom'&&!dper.from){const t=today();dper.from=t.slice(0,8)+'01';dper.to=t}syncD();render()};
+$('#dFrom').onchange=$('#dTo').onchange=()=>{if($('#dFrom').value&&$('#dTo').value){dper.from=$('#dFrom').value;dper.to=$('#dTo').value;render()}};
 
 /* ---------- summary ---------- */
 const SUMK=['omset','hpp','iklan','bonus','chat','closing','harga','diskon','ongkir','cbongkir','cod','retur'];
 function sum(list){const s={n:0};for(const k of SUMK)s[k]=0;for(const e of list){for(const k of SUMK)s[k]+=e[k]||0}s.n=s.omset-s.hpp-s.iklan-s.bonus-s.ongkir+s.cbongkir-s.cod-s.retur;s.orders=list.filter(e=>(e.omset||0)>0||e.pembeli).length;return s}
 function renderSummary(){
-const F=filtered(),s=sum(F),b=$('#fBulan').value,per=b?BLN[+b.slice(5)-1]+' '+b.slice(0,4):'semua periode';
+const F=filtered(),s=sum(F),per=dRange().label;
 if(!F.length){$('#judul').textContent='Belum ada laporan untuk '+per;$('#lede').textContent='Tambahkan laporan di tab Input harian.';$('#kpis').innerHTML='';$('#divs').innerHTML='';$('#tAdmin tbody').innerHTML='';draw();return}
 const margin=s.omset?s.n/s.omset*100:0,days=new Set(F.map(e=>e.tgl)).size;
 $('#judul').textContent=`Nett profit ${per}: ${rpS(s.n)}`;
