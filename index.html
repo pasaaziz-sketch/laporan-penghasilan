@@ -167,8 +167,6 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radiu
 <h4 class="fsec">Biaya admin <small class="mut">opsional · biaya iklan harian cukup diisi di satu pesanan</small></h4>
 <label>Biaya iklan (Rp)<input id="iIklan" type="number" min="0" step="1" inputmode="numeric"></label>
 <label>Bonus closing (Rp)<input id="iBonus" type="number" min="0" step="1" inputmode="numeric"></label>
-<label>Jumlah chat<input id="iChat" type="number" min="0" step="1" inputmode="numeric"></label>
-<label>Jumlah closing<input id="iClosing" type="number" min="0" step="1" inputmode="numeric" placeholder="otomatis 1 jika ada harga jual"></label>
 <label class="full">Keterangan<input id="iKet" placeholder="opsional"></label>
 <datalist id="dlPlat"></datalist><datalist id="dlKirim"></datalist>
 <div class="preview"><div class="pvs"><div><small class="mut" style="font-weight:700">Omset</small><br><span id="pOmset" class="pvo">Rp 0</span></div><div><small class="mut" style="font-weight:700">Nett profit</small><br><strong id="pNett">Rp 0</strong></div></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="bBatal" hidden>Batal edit</button><button class="btn pri" id="bSimpan">Simpan pesanan</button></div></div>
@@ -449,11 +447,11 @@ try{await navigator.clipboard.writeText(csv);toast(F.length+' baris disalin seba
 
 /* ---------- form ---------- */
 const N=['omset','hpp','iklan','bonus','chat','closing'];
-const NUMF={harga:'#iHarga',diskon:'#iDiskon',hpp:'#iHpp',ongkir:'#iOngkir',cbongkir:'#iCb',cod:'#iCod',retur:'#iRetur',iklan:'#iIklan',bonus:'#iBonus',chat:'#iChat',closing:'#iClosing'};
+const NUMF={harga:'#iHarga',diskon:'#iDiskon',hpp:'#iHpp',ongkir:'#iOngkir',cbongkir:'#iCb',cod:'#iCod',retur:'#iRetur',iklan:'#iIklan',bonus:'#iBonus'};
 const TXTF={pembeli:'#iPembeli',hp:'#iHp',platform:'#iPlat',kirim:'#iKirim',resi:'#iResi',ket:'#iKet'};
 function readForm(){const e={tgl:$('#iTgl').value,admin:$('#iAdmin').value};for(const k in TXTF)e[k]=$(TXTF[k]).value.trim();
 for(const k in NUMF)e[k]=Math.max(0,Math.round(+$(NUMF[k]).value||0));
-if(!$('#iClosing').value&&e.harga>0)e.closing=1;e.resi=e.resi.toUpperCase();
+const old=editId?all.find(x=>x.id===editId):null;e.chat=old?.chat||0;e.closing=old&&!old.harga?(old.closing||0):(e.harga>0?1:0);e.resi=e.resi.toUpperCase();
 e.omset=Math.max(0,e.harga-e.diskon);e.divisi=$('#iDiv').value||divOf(e.admin);return e}
 function preview(){const e=readForm(),n=nett(e);$('#pOmset').textContent=rp(e.omset);$('#pNett').textContent=rp(n);$('#pNett').className=n<0?'neg':''}
 function fillSuggest(){const u=k=>[...new Set(all.map(e=>e[k]).filter(Boolean))].sort();$('#dlPlat').innerHTML=u('platform').map(x=>`<option value="${esc(x)}">`).join('');$('#dlKirim').innerHTML=u('kirim').map(x=>`<option value="${esc(x)}">`).join('')}
