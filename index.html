@@ -53,7 +53,7 @@ body.locked header nav,body.locked header .acct,body.locked .view,body.locked #f
 #bSync{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;color:var(--mut)}
 </style>
 <header><div class="wrap"><div class="brand"><b id="appTitle">Laporan Penghasilan</b><small id="appSub"></small></div>
-<nav><a href="#ringkasan" data-v="ringkasan">Ringkasan</a><a href="#harian" data-v="harian">Laporan</a><a href="#performa" data-v="performa">Performa admin</a><a href="#input" data-v="input">Input harian</a><a href="#data" data-v="data">Data</a><a href="#pengaturan" data-v="pengaturan">Pengaturan</a></nav>
+<nav><a href="#ringkasan" data-v="ringkasan">Ringkasan</a><a href="#harian" data-v="harian">Laporan</a><a href="#performa" data-v="performa">Performa admin</a><a href="#input" data-v="input">Input pesanan</a><a href="#data" data-v="data">Data</a><a href="#pengaturan" data-v="pengaturan">Pengaturan</a></nav>
 <div class="acct"><span class="av" id="hdAv">?</span><span><b id="hdName"></b><br><small id="hdRole" style="opacity:.7"></small></span><button id="bOut">Keluar</button></div></div></header>
 
 <section class="band" id="login"><form class="lcard" id="fLogin" autocomplete="on">
@@ -134,7 +134,8 @@ th[data-s]{cursor:pointer}th[data-s]:hover{color:var(--ink)}
 .form{max-width:760px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
 .form label{display:grid;gap:4px;font-weight:700;font-size:14px}
 .form input,.form textarea,.form select{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--fld);padding:8px 12px}
-.form .full{grid-column:1/-1}
+.form .full,.form .fsec{grid-column:1/-1}.fsec{margin:14px 0 -4px;font-size:15px;font-weight:700;padding-top:12px;border-top:1px solid var(--line)}.fsec small{font-weight:500;font-size:12.5px;margin-left:6px}
+.pvs{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}.pvo{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .preview{grid-column:1/-1;background:var(--card);border-radius:10px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .preview strong{font-size:clamp(26px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
@@ -143,20 +144,34 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radiu
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}#toast.on{opacity:1}
 </style>
 <section class="band view" id="v-input" hidden><div class="wrap">
-<h1 style="font-size:clamp(28px,4vw,40px)" id="fTitle">Input laporan harian</h1>
-<p class="lede">Satu baris per admin per hari. Nett profit dihitung otomatis: omset − HPP − biaya iklan − bonus closing.</p>
+<h1 style="font-size:clamp(28px,4vw,40px)" id="fTitle">Input pesanan</h1>
+<p class="lede">Satu baris per pesanan. Omset = harga jual − diskon. Nett profit = omset − HPP − ongkir + cashback ongkir − biaya COD − retur − biaya iklan − bonus closing.</p>
 <form class="form" id="form" style="margin-top:22px" autocomplete="off">
 <label>Tanggal<input type="date" id="iTgl" required></label>
 <label>Admin / toko<select id="iAdmin" required></select></label>
 <label>Divisi<select id="iDiv"></select></label>
-<label>Omset (Rp)<input id="iOmset" type="number" min="0" step="1" inputmode="numeric"></label>
+<h4 class="fsec">Data pembeli</h4>
+<label>Nama pembeli<input id="iPembeli" maxlength="80" placeholder="mis. Budi Santoso"></label>
+<label>No HP<input id="iHp" type="tel" inputmode="tel" maxlength="30" placeholder="08xx"></label>
+<label>Platform<input id="iPlat" list="dlPlat" maxlength="40" placeholder="mis. Shopee, WhatsApp"></label>
+<label>Jasa kirim<input id="iKirim" list="dlKirim" maxlength="40" placeholder="mis. J&amp;T, JNE"></label>
+<label class="full">No resi<input id="iResi" maxlength="60" autocapitalize="characters"></label>
+<h4 class="fsec">Nilai pesanan</h4>
+<label>Harga jual (Rp)<input id="iHarga" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Diskon (Rp)<input id="iDiskon" type="number" min="0" step="1" inputmode="numeric"></label>
 <label>HPP (Rp)<input id="iHpp" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Ongkir (Rp)<input id="iOngkir" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Cashback ongkir (Rp)<input id="iCb" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Biaya COD (Rp)<input id="iCod" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Retur (Rp)<input id="iRetur" type="number" min="0" step="1" inputmode="numeric" placeholder="kerugian jika diretur"></label>
+<h4 class="fsec">Biaya admin <small class="mut">opsional · biaya iklan harian cukup diisi di satu pesanan</small></h4>
 <label>Biaya iklan (Rp)<input id="iIklan" type="number" min="0" step="1" inputmode="numeric"></label>
 <label>Bonus closing (Rp)<input id="iBonus" type="number" min="0" step="1" inputmode="numeric"></label>
 <label>Jumlah chat<input id="iChat" type="number" min="0" step="1" inputmode="numeric"></label>
-<label>Jumlah closing<input id="iClosing" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Jumlah closing<input id="iClosing" type="number" min="0" step="1" inputmode="numeric" placeholder="otomatis 1 jika ada harga jual"></label>
 <label class="full">Keterangan<input id="iKet" placeholder="opsional"></label>
-<div class="preview"><div><small class="mut" style="font-weight:700">Nett profit</small><br><strong id="pNett">Rp 0</strong></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="bBatal" hidden>Batal edit</button><button class="btn pri" id="bSimpan">Simpan laporan</button></div></div>
+<datalist id="dlPlat"></datalist><datalist id="dlKirim"></datalist>
+<div class="preview"><div class="pvs"><div><small class="mut" style="font-weight:700">Omset</small><br><span id="pOmset" class="pvo">Rp 0</span></div><div><small class="mut" style="font-weight:700">Nett profit</small><br><strong id="pNett">Rp 0</strong></div></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="bBatal" hidden>Batal edit</button><button class="btn pri" id="bSimpan">Simpan pesanan</button></div></div>
 </form>
 <p class="mut" style="font-size:13px;margin-top:10px">Admin atau divisi belum ada di daftar? Tambahkan di tab Pengaturan.</p>
 <details><summary>Impor dari Google Sheets</summary>
@@ -173,8 +188,8 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radiu
 </style>
 <section class="band view" id="v-data" hidden><div class="wrap">
 <h1 style="font-size:clamp(28px,4vw,40px)">Data laporan</h1>
-<div class="tools"><input id="q" type="search" placeholder="Cari admin, divisi, atau keterangan"><button class="btn" id="bCopy">Salin CSV</button></div>
-<div class="scroll"><table class="stack" id="tData"><thead><tr><th>Tanggal</th><th>Admin</th><th>Divisi</th><th class="num">Omset</th><th class="num">HPP</th><th class="num">Iklan</th><th class="num">Bonus</th><th class="num">Nett</th><th class="num">Closing</th><th>Ket.</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+<div class="tools"><input id="q" type="search" placeholder="Cari admin, pembeli, no HP, no resi, platform…"><button class="btn" id="bCopy">Salin CSV</button></div>
+<div class="scroll"><table class="stack" id="tData"><thead><tr><th>Tanggal</th><th>Admin</th><th>Pembeli</th><th class="num">Omset</th><th class="num">HPP</th><th class="num">Kirim/COD/Retur</th><th class="num">Iklan+Bonus</th><th class="num">Nett</th><th>Ket.</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
 <p class="mut" style="font-size:13px" id="dInfo"></p>
 </div></section>
 
@@ -331,7 +346,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbxWa0M3R1DFEeR3DSE2cL9_bU
 let admins=[],users=[],cfg={title:'Laporan Penghasilan',subtitle:'',divisi:[]};
 const guessDiv=a=>{const m=String(a).match(/\(([^)]+)\)\s*$/);if(m)return m[1].trim().toUpperCase();if(/\bAI$/i.test(a))return 'AI';return 'LAINNYA'};
 const divOf=a=>admins.find(x=>x.nama===a)?.divisi||guessDiv(a);
-const nett=e=>(e.omset||0)-(e.hpp||0)-(e.iklan||0)-(e.bonus||0);
+const nett=e=>(e.omset||0)-(e.hpp||0)-(e.iklan||0)-(e.bonus||0)-(e.ongkir||0)+(e.cbongkir||0)-(e.cod||0)-(e.retur||0);
 let all=[],editId=null,sortK='nett',sortD=-1,confirmId=null,pend=[];
 let me=null,canAdmin=false,canWrite=false,role='';
 const LEVEL={pembaca:0,kontributor:1,editor:2,pemilik:3},ROLE_TXT={pembaca:'Pembaca',kontributor:'Kontributor',editor:'Editor',pemilik:'Pemilik'};
@@ -376,7 +391,8 @@ const myAdmin=()=>me?admins.find(a=>a.username&&a.username===me.username&&a.akti
 $('#fBulan').onchange=$('#fDiv').onchange=()=>render();
 
 /* ---------- summary ---------- */
-function sum(list){const s={omset:0,hpp:0,iklan:0,bonus:0,chat:0,closing:0,n:0};for(const e of list){for(const k of ['omset','hpp','iklan','bonus','chat','closing'])s[k]+=e[k]||0}s.n=s.omset-s.hpp-s.iklan-s.bonus;return s}
+const SUMK=['omset','hpp','iklan','bonus','chat','closing','harga','diskon','ongkir','cbongkir','cod','retur'];
+function sum(list){const s={n:0};for(const k of SUMK)s[k]=0;for(const e of list){for(const k of SUMK)s[k]+=e[k]||0}s.n=s.omset-s.hpp-s.iklan-s.bonus-s.ongkir+s.cbongkir-s.cod-s.retur;s.orders=list.filter(e=>(e.omset||0)>0||e.pembeli).length;return s}
 function renderSummary(){
 const F=filtered(),s=sum(F),b=$('#fBulan').value,per=b?BLN[+b.slice(5)-1]+' '+b.slice(0,4):'semua periode';
 if(!F.length){$('#judul').textContent='Belum ada laporan untuk '+per;$('#lede').textContent='Tambahkan laporan di tab Input harian.';$('#kpis').innerHTML='';$('#divs').innerHTML='';$('#tAdmin tbody').innerHTML='';draw();return}
@@ -392,7 +408,7 @@ const byA=group(F,'admin').map(a=>({...a,admin:a.key,nett:a.n,roas:a.iklan?a.oms
 byA.sort((x,y)=>{const a=x[sortK],b=y[sortK];return (typeof a==='string'?a.localeCompare(b):a-b)*sortD});
 $('#tAdmin tbody').innerHTML=byA.map(a=>`<tr><td>${esc(a.admin)}</td><td class="num">${esc(rpS(a.omset))}</td><td class="num">${esc(rpS(a.iklan))}</td><td class="num">${a.closing}</td><td class="num">${a.roas<0?'—':a.roas.toFixed(2).replace('.',',')}</td><td class="num ${a.nett<0?'neg':''}" style="font-weight:700">${esc(rp(a.nett))}</td></tr>`).join('');
 draw()}
-function group(list,k){const m=new Map();for(const e of list){const g=m.get(e[k])||{key:e[k],omset:0,hpp:0,iklan:0,bonus:0,closing:0,count:0};g.omset+=e.omset||0;g.hpp+=e.hpp||0;g.iklan+=e.iklan||0;g.bonus+=e.bonus||0;g.closing+=e.closing||0;g.count++;m.set(e[k],g)}return [...m.values()].map(g=>({...g,n:g.omset-g.hpp-g.iklan-g.bonus}))}
+function group(list,k){const m=new Map();for(const e of list){const g=m.get(e[k])||{key:e[k],omset:0,hpp:0,iklan:0,bonus:0,closing:0,ongkir:0,cbongkir:0,cod:0,retur:0,count:0};for(const f of ['omset','hpp','iklan','bonus','closing','ongkir','cbongkir','cod','retur'])g[f]+=e[f]||0;g.count++;m.set(e[k],g)}return [...m.values()].map(g=>({...g,n:g.omset-g.hpp-g.iklan-g.bonus-g.ongkir+g.cbongkir-g.cod-g.retur}))}
 document.querySelectorAll('#tAdmin th[data-s]').forEach(th=>th.onclick=()=>{const k=th.dataset.s;sortD=sortK===k?-sortD:(k==='admin'?1:-1);sortK=k;renderSummary()});
 
 /* ---------- chart ---------- */
@@ -419,32 +435,38 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 /* ---------- data table ---------- */
 function renderData(){
 const q=$('#q').value.trim().toLowerCase();
-const F=filtered().filter(e=>!q||(e.admin+' '+e.divisi+' '+(e.ket||'')).toLowerCase().includes(q)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||a.admin.localeCompare(b.admin));
-$('#tData tbody').innerHTML=F.length?F.map(e=>{const n=nett(e);return `<tr><td style="white-space:nowrap">${esc(tglTxt(e.tgl))}</td><td>${esc(e.admin)}</td><td>${esc(e.divisi)}</td><td class="num">${esc(fmt.format(e.omset||0))}</td><td class="num">${esc(fmt.format(e.hpp||0))}</td><td class="num">${esc(fmt.format(e.iklan||0))}</td><td class="num">${esc(fmt.format(e.bonus||0))}</td><td class="num ${n<0?'neg':''}" style="font-weight:700">${esc(fmt.format(n))}</td><td class="num">${e.closing||''}</td><td>${esc(e.ket)}</td><td><div class="act">${!canWrite?'':confirmId===e.id?`<button data-yes="${esc(e.id)}" class="del">Ya, hapus</button><button data-no="1">Batal</button>`:`<button data-ed="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}" class="del">Hapus</button>`}</div></td></tr>`}).join(''):`<tr><td colspan="11" class="empty">Tidak ada data yang cocok.</td></tr>`;
-const s=sum(F);$('#tData tfoot').innerHTML=F.length?`<tr><td colspan="3">Total (${F.length} baris)</td><td class="num">${fmt.format(s.omset)}</td><td class="num">${fmt.format(s.hpp)}</td><td class="num">${fmt.format(s.iklan)}</td><td class="num">${fmt.format(s.bonus)}</td><td class="num ${s.n<0?'neg':''}">${fmt.format(s.n)}</td><td class="num">${s.closing}</td><td colspan="2"></td></tr>`:'';
+const F=filtered().filter(e=>!q||[e.admin,e.divisi,e.ket,e.pembeli,e.hp,e.platform,e.kirim,e.resi].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||a.admin.localeCompare(b.admin));
+$('#tData tbody').innerHTML=F.length?F.map(e=>{const n=nett(e);return `<tr><td style="white-space:nowrap">${esc(tglTxt(e.tgl))}</td><td>${esc(e.admin)}<br><small class="mut">${esc(e.divisi)}</small></td><td>${e.pembeli||e.hp?`<b>${esc(e.pembeli||'—')}</b>${e.hp?`<br><small class="mut">${esc(e.hp)}</small>`:''}`:''}${e.platform||e.kirim||e.resi?`<br><small class="mut">${esc([e.platform,e.kirim,e.resi].filter(Boolean).join(' · '))}</small>`:''}</td><td class="num">${esc(fmt.format(e.omset||0))}${e.diskon?`<br><small class="mut">diskon ${esc(fmt.format(e.diskon))}</small>`:''}</td><td class="num">${esc(fmt.format(e.hpp||0))}</td><td class="num">${esc(fmt.format((e.ongkir||0)-(e.cbongkir||0)+(e.cod||0)+(e.retur||0)))}${e.retur?`<br><small class="neg">retur ${esc(fmt.format(e.retur))}</small>`:''}</td><td class="num">${esc(fmt.format((e.iklan||0)+(e.bonus||0)))}</td><td class="num ${n<0?'neg':''}" style="font-weight:700">${esc(fmt.format(n))}</td><td>${esc(e.ket)}</td><td><div class="act">${!canWrite?'':confirmId===e.id?`<button data-yes="${esc(e.id)}" class="del">Ya, hapus</button><button data-no="1">Batal</button>`:`<button data-ed="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}" class="del">Hapus</button>`}</div></td></tr>`}).join(''):`<tr><td colspan="10" class="empty">Tidak ada data yang cocok.</td></tr>`;
+const s=sum(F);$('#tData tfoot').innerHTML=F.length?`<tr><td colspan="3">Total (${F.length} baris)</td><td class="num">${fmt.format(s.omset)}</td><td class="num">${fmt.format(s.hpp)}</td><td class="num">${fmt.format(s.ongkir-s.cbongkir+s.cod+s.retur)}</td><td class="num">${fmt.format(s.iklan+s.bonus)}</td><td class="num ${s.n<0?'neg':''}">${fmt.format(s.n)}</td><td colspan="2"></td></tr>`:'';
 $('#dInfo').textContent=F.length+' baris ditampilkan dari '+all.length+' total.'}
 $('#q').oninput=renderData;
 $('#tData').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
 if(b.dataset.ed){startEdit(b.dataset.ed)}else if(b.dataset.del){confirmId=b.dataset.del;renderData()}else if(b.dataset.no){confirmId=null;renderData()}
 else if(b.dataset.yes){const id=b.dataset.yes;confirmId=null;try{await api('deleteEntry',{id});toast('Laporan dihapus');await reload(true)}catch(e){toast('Gagal menghapus: '+(e.message||e))}}};
-$('#bCopy').onclick=async()=>{const F=filtered();const rows=[['Tanggal','Admin','Divisi','Omset','HPP','Biaya iklan','Bonus closing','Nett profit','Chat','Closing','Keterangan'],...F.sort((a,b)=>a.tgl.localeCompare(b.tgl)).map(e=>[e.tgl,e.admin,e.divisi,e.omset||0,e.hpp||0,e.iklan||0,e.bonus||0,nett(e),e.chat||0,e.closing||0,e.ket||''])];
+$('#bCopy').onclick=async()=>{const F=filtered();const rows=[['Tanggal','Admin','Divisi','Nama pembeli','No HP','Platform','Jasa kirim','No resi','Harga jual','Diskon','Omset','HPP','Ongkir','Cashback ongkir','Biaya COD','Retur','Biaya iklan','Bonus closing','Nett profit','Chat','Closing','Keterangan'],...F.sort((a,b)=>a.tgl.localeCompare(b.tgl)).map(e=>[e.tgl,e.admin,e.divisi,e.pembeli||'',e.hp||'',e.platform||'',e.kirim||'',e.resi||'',e.harga||e.omset||0,e.diskon||0,e.omset||0,e.hpp||0,e.ongkir||0,e.cbongkir||0,e.cod||0,e.retur||0,e.iklan||0,e.bonus||0,nett(e),e.chat||0,e.closing||0,e.ket||''])];
 const csv=rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
 try{await navigator.clipboard.writeText(csv);toast(F.length+' baris disalin sebagai CSV')}catch{toast('Browser menolak akses clipboard')}};
 
 /* ---------- form ---------- */
-const N=['omset','hpp','iklan','bonus','chat','closing'],cap=k=>'#i'+k[0].toUpperCase()+k.slice(1);
-function readForm(){const e={tgl:$('#iTgl').value,admin:$('#iAdmin').value,ket:$('#iKet').value.trim()};for(const k of N)e[k]=Math.max(0,Math.round(+$(cap(k)).value||0));e.divisi=$('#iDiv').value||divOf(e.admin);return e}
-function preview(){const n=nett(readForm());$('#pNett').textContent=rp(n);$('#pNett').className=n<0?'neg':''}
+const N=['omset','hpp','iklan','bonus','chat','closing'];
+const NUMF={harga:'#iHarga',diskon:'#iDiskon',hpp:'#iHpp',ongkir:'#iOngkir',cbongkir:'#iCb',cod:'#iCod',retur:'#iRetur',iklan:'#iIklan',bonus:'#iBonus',chat:'#iChat',closing:'#iClosing'};
+const TXTF={pembeli:'#iPembeli',hp:'#iHp',platform:'#iPlat',kirim:'#iKirim',resi:'#iResi',ket:'#iKet'};
+function readForm(){const e={tgl:$('#iTgl').value,admin:$('#iAdmin').value};for(const k in TXTF)e[k]=$(TXTF[k]).value.trim();
+for(const k in NUMF)e[k]=Math.max(0,Math.round(+$(NUMF[k]).value||0));
+if(!$('#iClosing').value&&e.harga>0)e.closing=1;e.resi=e.resi.toUpperCase();
+e.omset=Math.max(0,e.harga-e.diskon);e.divisi=$('#iDiv').value||divOf(e.admin);return e}
+function preview(){const e=readForm(),n=nett(e);$('#pOmset').textContent=rp(e.omset);$('#pNett').textContent=rp(n);$('#pNett').className=n<0?'neg':''}
+function fillSuggest(){const u=k=>[...new Set(all.map(e=>e[k]).filter(Boolean))].sort();$('#dlPlat').innerHTML=u('platform').map(x=>`<option value="${esc(x)}">`).join('');$('#dlKirim').innerHTML=u('kirim').map(x=>`<option value="${esc(x)}">`).join('')}
 $('#form').oninput=preview;
 $('#iAdmin').onchange=()=>{$('#iDiv').value=divOf($('#iAdmin').value)};
-function resetForm(){editId=null;$('#form').reset();$('#iTgl').value=today();const m=myAdmin();$('#iAdmin').value=m?m.nama:'';$('#iDiv').value=m?m.divisi:'';$('#fTitle').textContent='Input laporan harian';$('#bBatal').hidden=true;$('#bSimpan').textContent='Simpan laporan';preview()}
-function startEdit(id){const e=all.find(x=>x.id===id);if(!e)return;editId=id;$('#iTgl').value=e.tgl;$('#iAdmin').value=e.admin;fillFormLists();$('#iAdmin').value=e.admin;$('#iDiv').value=e.divisi;$('#iKet').value=e.ket||'';for(const k of N)$(cap(k)).value=e[k]||'';
-$('#fTitle').textContent='Edit laporan';$('#bBatal').hidden=false;$('#bSimpan').textContent='Simpan perubahan';preview();location.hash='input'}
+function resetForm(){editId=null;$('#form').reset();$('#iTgl').value=today();const m=myAdmin();$('#iAdmin').value=m?m.nama:'';$('#iDiv').value=m?m.divisi:'';$('#fTitle').textContent='Input pesanan';$('#bBatal').hidden=true;$('#bSimpan').textContent='Simpan pesanan';preview()}
+function startEdit(id){const e=all.find(x=>x.id===id);if(!e)return;editId=id;$('#iTgl').value=e.tgl;$('#iAdmin').value=e.admin;fillFormLists();$('#iAdmin').value=e.admin;$('#iDiv').value=e.divisi;for(const k in TXTF)$(TXTF[k]).value=e[k]||'';for(const k in NUMF)$(NUMF[k]).value=e[k]||'';if(!e.harga&&e.omset)$('#iHarga').value=e.omset+(e.diskon||0);
+$('#fTitle').textContent='Edit pesanan';$('#bBatal').hidden=false;$('#bSimpan').textContent='Simpan perubahan';preview();location.hash='input'}
 $('#bBatal').onclick=resetForm;
 $('#form').onsubmit=async ev=>{ev.preventDefault();if(!canWrite){toast('Peran Anda hanya bisa melihat');return}
 const e=readForm();if(!e.tgl||!e.admin){toast('Tanggal dan admin wajib diisi');return}
 if(editId)e.id=editId;
-$('#bSimpan').disabled=true;try{await api('saveEntry',{entry:e});await reload(true);toast(editId?'Perubahan disimpan':'Laporan '+e.admin+' disimpan');const keep=e.tgl,wasEdit=!!editId;resetForm();$('#iTgl').value=keep;$('#iAdmin').focus();if(wasEdit)location.hash='data'}catch(err){toast('Gagal menyimpan: '+(err.message||err))}$('#bSimpan').disabled=false};
+$('#bSimpan').disabled=true;try{await api('saveEntry',{entry:e});await reload(true);toast(editId?'Perubahan disimpan':'Pesanan '+(e.pembeli||e.admin)+' disimpan');const keep=e.tgl,wasEdit=!!editId;resetForm();$('#iTgl').value=keep;$('#iAdmin').focus();if(wasEdit)location.hash='data'}catch(err){toast('Gagal menyimpan: '+(err.message||err))}$('#bSimpan').disabled=false};
 
 /* ---------- import ---------- */
 function parseImp(){const num=s=>+String(s||'').replace(/[^\d-]/g,'')||0;let d='';pend=[];
@@ -495,7 +517,7 @@ const D=all.filter(e=>inR(e,R.a,R.b)),P=all.filter(e=>inR(e,R.pa,R.pb));
 const s=sum(D),p=sum(P),hasP=P.length>0,pl=rangeShort(R.pa,R.pb),multi=R.a!==R.b;
 $('#hJudul').textContent=R.title;
 $('#hThAdm').textContent='vs '+pl;
-if(!D.length){$('#hLede').textContent='Belum ada laporan untuk periode ini. Isi lewat tab Input harian atau pilih periode lain.';['#hKpis','#hDivs','#hDays','#hWa','#hNote'].forEach(x=>$(x).innerHTML='');$('#hDaysWrap').hidden=true;$('#hTab tbody').innerHTML='';$('#hTab tfoot').innerHTML='';waText='';return}
+if(!D.length){$('#hLede').textContent='Belum ada laporan untuk periode ini. Isi lewat tab Input pesanan atau pilih periode lain.';['#hKpis','#hDivs','#hDays','#hWa','#hNote'].forEach(x=>$(x).innerHTML='');$('#hDaysWrap').hidden=true;$('#hTab tbody').innerHTML='';$('#hTab tfoot').innerHTML='';waText='';return}
 const margin=s.omset?s.n/s.omset*100:0,days=new Set(D.map(e=>e.tgl)).size;
 $('#hLede').textContent=`Nett profit ${rp(s.n)} dari omset ${rp(s.omset)} (margin ${margin.toFixed(1).replace('.',',')}%), ${multi?`${days} hari berisi data, `:''}${D.length} laporan admin.`+(hasP?` Dibandingkan ${pl}: ${s.n===p.n?'sama':(s.n>p.n?'naik ':'turun ')+rp(Math.abs(s.n-p.n))}.`:'');
 const K=[['Nett profit','n','hero'],['Omset','omset'],['HPP','hpp'],['Biaya iklan','iklan'],['Bonus closing','bonus'],['Closing','closing']];
@@ -682,7 +704,7 @@ async function logout(){const t=token;token='';lsSet('lp_token','');me=null;all=
 $('#bOut').onclick=$('#bOut2').onclick=logout;
 
 /* ---------- mulai ---------- */
-function render(){renderSummary();renderHarian();renderPerforma();renderData()}
+function render(){fillSuggest();renderSummary();renderHarian();renderPerforma();renderData()}
 if(API_URL)$('#lSrv').hidden=true;else{$('#lApi').value=apiUrl;if(!apiUrl)$('#lSrv').open=true}
 lock();resetForm();
 if(token&&apiUrl){$('#bIn').textContent='Memuat…';busy($('#bIn'),true);

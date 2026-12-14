@@ -12,14 +12,16 @@
 
 const SH = { LAP: 'DB_LAPORAN', ADM: 'DB_ADMIN', DIV: 'DB_DIVISI', USR: 'DB_PENGGUNA', CFG: 'DB_PENGATURAN' };
 const COLS = {
-  LAP: ['id', 'tgl', 'admin', 'divisi', 'omset', 'hpp', 'iklan', 'bonus', 'chat', 'closing', 'ket', 'oleh', 'diubah'],
+  LAP: ['id', 'tgl', 'admin', 'divisi', 'omset', 'hpp', 'iklan', 'bonus', 'chat', 'closing', 'ket', 'oleh', 'diubah',
+        'pembeli', 'hp', 'platform', 'kirim', 'resi', 'harga', 'diskon', 'ongkir', 'cbongkir', 'cod', 'retur'],
   ADM: ['id', 'nama', 'divisi', 'aktif', 'username'],
   DIV: ['nama'],
   USR: ['username', 'nama', 'role', 'salt', 'hash', 'aktif'],
   CFG: ['key', 'value']
 };
 const LEVEL = { pembaca: 0, kontributor: 1, editor: 2, pemilik: 3 };
-const NUMS = ['omset', 'hpp', 'iklan', 'bonus', 'chat', 'closing'];
+const NUMS = ['omset', 'hpp', 'iklan', 'bonus', 'chat', 'closing', 'harga', 'diskon', 'ongkir', 'cbongkir', 'cod', 'retur'];
+const TEXTS = { ket: 200, pembeli: 80, hp: 30, platform: 40, kirim: 40, resi: 60 };
 const DEFAULT_DIVISI = ['RUMAH', 'PLAT', 'ABAYA', 'SHOPEE', 'LABEL', 'AI', 'LAINNYA'];
 const SESSION_SECONDS = 21600; // 6 jam, diperpanjang tiap ada aktivitas
 
@@ -35,6 +37,14 @@ function sheet_(k) {
     if (k === 'ADM' || k === 'USR') s.getRange('A:A').setNumberFormat('@');
   }
   return s;
+}
+function ensureHeader_(k) {
+  const s = sheet_(k), w = COLS[k].length;
+  const cur = s.getRange(1, 1, 1, Math.max(w, s.getLastColumn() || 1)).getValues()[0];
+  if (COLS[k].some((c, i) => cur[i] !== c)) {
+    s.getRange(1, 1, 1, w).setValues([COLS[k]]).setFontWeight('bold');
+    if (k === 'LAP') ['hp', 'resi'].forEach(c => { const i = COLS.LAP.indexOf(c) + 1; s.getRange(1, i, s.getMaxRows(), 1).setNumberFormat('@'); });
+  }
 }
 function read_(k) {
   const s = sheet_(k), v = s.getDataRange().getValues(), h = COLS[k], out = [];
@@ -81,6 +91,7 @@ function guessDiv_(nama) {
 /* ================= setup ================= */
 function setup() {
   Object.keys(SH).forEach(sheet_);
+  Object.keys(SH).forEach(ensureHeader_);
   if (!read_('USR').length) {
     const salt = Utilities.getUuid();
     append_('USR', [{ username: 'admin', nama: 'Pemilik', role: 'pemilik', salt: salt, hash: hash_('admin123', salt), aktif: true }]);
@@ -159,6 +170,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 const WRITES = ['saveEntry', 'deleteEntry', 'importEntries', 'saveConfig', 'addDivisi', 'removeDivisi', 'saveAdmin', 'deleteAdmin', 'saveUser', 'deleteUser', 'changePassword'];
 function handle_(q) {
   if (!ss_().getSheetByName(SH.USR)) setup();
+  if (!cache_().get('hdr_v2')) { Object.keys(SH).forEach(ensureHeader_); cache_().put('hdr_v2', '1', 21600); }
   if (q.action === 'login') return login_(q);
   if (q.action === 'logout') { if (q.token) cache_().remove('s_' + q.token); return true; }
   const lock = WRITES.indexOf(q.action) >= 0 ? LockService.getScriptLock() : null;
@@ -191,7 +203,8 @@ function route_(q) {
         divisi: read_('DIV').map(d => String(d.nama)),
         admins: read_('ADM').map(a => ({ id: String(a.id), nama: String(a.nama), divisi: String(a.divisi), aktif: bool_(a.aktif), username: String(a.username || '') })),
         entries: read_('LAP').map(e => {
-          const o = { id: String(e.id), tgl: fmtTgl_(e.tgl), admin: String(e.admin), divisi: String(e.divisi), ket: String(e.ket || ''), oleh: String(e.oleh || '') };
+          const o = { id: String(e.id), tgl: fmtTgl_(e.tgl), admin: String(e.admin), divisi: String(e.divisi), oleh: String(e.oleh || '') };
+          Object.keys(TEXTS).forEach(k => o[k] = String(e[k] === undefined || e[k] === null ? '' : e[k]));
           NUMS.forEach(k => o[k] = Number(e[k]) || 0); return o;
         }).filter(e => e.tgl && e.admin),
         users: lvl >= 2 ? read_('USR').map(publicUser_) : read_('USR').map(u => ({ username: u.username, nama: u.nama }))
@@ -317,7 +330,11 @@ function cleanEntry_(e) {
   if (!tgl) throw new Error('Tanggal tidak valid');
   const admin = str_(e.admin, 60).toUpperCase();
   if (!admin) throw new Error('Admin wajib diisi');
-  const o = { id: str_(e.id, 40), tgl: tgl, admin: admin, divisi: str_(e.divisi, 30).toUpperCase() || guessDiv_(admin), ket: str_(e.ket, 200) };
+  const o = { id: str_(e.id, 40), tgl: tgl, admin: admin, divisi: str_(e.divisi, 30).toUpperCase() || guessDiv_(admin) };
+  Object.keys(TEXTS).forEach(k => o[k] = str_(e[k], TEXTS[k]));
+  if (o.hp && /^\d/.test(o.hp)) o.hp = "'" + o.hp; // simpan sebagai teks agar angka 0 di depan tidak hilang
+  if (o.resi && /^\d+$/.test(o.resi)) o.resi = "'" + o.resi;
   NUMS.forEach(k => o[k] = Math.max(0, Math.round(Number(e[k]) || 0)));
+  if (o.harga) o.omset = Math.max(0, o.harga - o.diskon);
   return o;
 }
