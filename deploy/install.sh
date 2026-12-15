@@ -45,7 +45,7 @@ install -d -m 700 "$BACKUP_DIR"
 
 FIRST_PW=""
 if [ ! -f "$DATA_DIR/data.db" ]; then
-  FIRST_PW=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 12)
+  FIRST_PW=$(openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-12)
   install -m 600 /dev/null /etc/laporan-penghasilan.firstrun
   echo "ADMIN_PASSWORD=$FIRST_PW" > /etc/laporan-penghasilan.firstrun
 fi
@@ -125,8 +125,8 @@ echo "15 2 * * * root /usr/local/bin/laporan-backup" > /etc/cron.d/laporan-backu
 install -m 755 "$APP_DIR/deploy/update.sh" /usr/local/bin/laporan-update
 
 say "Memasang HTTPS (Let's Encrypt)"
-SERVER_IP=$(curl -fs4 https://ifconfig.me || curl -fs4 https://api.ipify.org || echo "?")
-DNS_IP=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}')
+SERVER_IP=$(curl -fs4 --max-time 10 https://ifconfig.me || curl -fs4 --max-time 10 https://api.ipify.org || echo "?")
+DNS_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}' || true)
 HTTPS_OK=0
 if [ "$DNS_IP" = "$SERVER_IP" ]; then
   if [ -n "$EMAIL" ]; then certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect && HTTPS_OK=1
