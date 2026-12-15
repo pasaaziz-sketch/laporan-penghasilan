@@ -54,7 +54,7 @@ body.locked header nav,body.locked header .acct,body.locked .view,body.locked #f
 #bSync{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;color:var(--mut)}
 </style>
 <header><div class="wrap"><div class="brand"><b id="appTitle">Laporan Penghasilan</b><small id="appSub"></small></div>
-<nav><a href="#ringkasan" data-v="ringkasan">Ringkasan</a><a href="#harian" data-v="harian">Laporan</a><a href="#performa" data-v="performa">Performa admin</a><a href="#input" data-v="input">Input pesanan</a><a href="#data" data-v="data">Data</a><a href="#pengaturan" data-v="pengaturan">Pengaturan</a></nav>
+<nav aria-label="Menu utama"><a href="#ringkasan" data-v="ringkasan"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg><span class="nl">Ringkasan</span></a><a href="#harian" data-v="harian"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="nl">Laporan</span></a><a href="#performa" data-v="performa"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="nl">Performa<span class="lg"> admin</span></span></a><a href="#input" data-v="input"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nl">Input<span class="lg"> pesanan</span></span></a><a href="#data" data-v="data"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/></svg><span class="nl">Data</span></a><a href="#pengaturan" data-v="pengaturan"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span class="nl"><span class="lg">Pengaturan</span><span class="sm">Atur</span></span></a></nav>
 <div class="acct"><span class="av" id="hdAv">?</span><span><b id="hdName"></b><br><small id="hdRole" style="opacity:.7"></small></span><button id="bOut">Keluar</button></div></div></header>
 
 <section class="band" id="login"><form class="lcard" id="fLogin" autocomplete="on">
@@ -334,6 +334,41 @@ body.locked header{background:transparent;border-bottom-color:transparent;backdr
 .kpi{container-type:inline-size;min-width:0;overflow:hidden}
 .kpi strong{font-size:clamp(17px,10.5cqi,30px);white-space:nowrap;line-height:1.15}
 .pfcards .kpi strong{white-space:normal;font-size:clamp(16px,7.5cqi,24px)}
+/* RESPONSIF: menu bawah di HP, header ringkas, kartu 2 kolom */
+nav .ni{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .sm{display:none}
+@media(max-width:1100px) and (min-width:701px){header .wrap{flex-wrap:nowrap}.brand{flex:1;min-width:0}header b#appTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}nav{flex-wrap:nowrap}nav a{padding:9px 10px;font-size:14px}nav .lg{display:none}nav a[data-v=pengaturan] .lg{display:inline}.acct>span:not(.av){display:none}}
+@media(max-width:600px){.rank .v{grid-column:3;grid-row:1}.rank .tr{grid-row:2}}
+@media(max-width:700px){
+ header{backdrop-filter:none;padding:10px 16px}
+ header .wrap{flex-wrap:nowrap;gap:10px}
+ .brand{flex:1}header b#appTitle{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.brand small{display:none}
+ .acct{gap:8px}.acct>span:not(.av){display:none}.acct button{min-height:36px;padding:0 12px;font-size:13px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;width:auto;overflow:visible;order:0;background:color-mix(in srgb,var(--card) 96%,transparent);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px -12px rgb(0 0 0/.25)}
+ nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;border-radius:12px;font-size:11px;font-weight:600;line-height:1.1;text-align:center}
+ nav a.on{background:transparent;color:var(--teal)}nav a.on .ni{stroke-width:2.3}
+ nav a:hover{background:transparent}
+ nav .ni{display:block}nav .lg{display:none}nav .sm{display:inline}
+ body:not(.locked){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .band{padding:20px 16px}
+ #fwrap{padding-bottom:0}
+ .filters{gap:10px}.dfw,#dChips{width:100%}#dChips{border-radius:16px}#dChips button{flex:1 1 30%;padding:0 6px}
+ .filters>label{flex:1 1 auto}#status{order:5;width:100%;margin:0;font-size:12px}#bSync{min-height:44px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin:18px 0}
+ .kpi{padding:14px}.kpi.hero{grid-column:1/-1}.kpi.hero strong{font-size:clamp(24px,9cqi,34px)}
+ .kpi strong{font-size:clamp(15px,10.5cqi,26px)}
+ .pchips{width:100%}.pchips button{flex:1 1 30%}
+ h1{font-size:clamp(26px,7.5vw,34px)!important}
+ .lede{font-size:15px}
+ .tools{flex-wrap:nowrap}.tools input{flex:1 1 auto}.tools .btn{padding:0 14px;white-space:nowrap}
+ .two>div,.card,.pfcard,.fig{border-radius:16px}
+ .row>label{flex:1 1 100%}
+ .preview{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 24px -12px rgb(0 0 0/.3);padding:12px 16px}
+ .preview strong{font-size:26px}.pvs{gap:18px}.preview .btn{min-height:44px}
+}
+@media(max-width:360px){nav a{font-size:10px}.kpi strong{font-size:clamp(14px,10cqi,22px)}}
+
 
 </style>
 
