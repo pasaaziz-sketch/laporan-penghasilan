@@ -68,7 +68,7 @@ body.locked header nav,body.locked header .acct,body.locked .view,body.locked #f
 </form></section>
 
 <section class="band" style="padding-bottom:0" id="fwrap"><div class="wrap filters" id="filters">
-<div class="dfw"><span class="flab">Periode</span><div class="pchips" id="dChips" role="group" aria-label="Pilih periode"><button type="button" data-m="hari-ini">Hari ini</button><button type="button" data-m="7hari">7 hari</button><button type="button" data-m="bulan-ini">Bulan ini</button><button type="button" data-m="bulan-lalu">Bulan lalu</button><button type="button" data-m="custom">Custom</button></div></div>
+<div class="dfw"><span class="flab">Periode</span><div class="pchips" id="dChips" role="group" aria-label="Pilih periode"><button type="button" data-m="hari-ini">Hari ini</button><button type="button" data-m="kemarin">Kemarin</button><button type="button" data-m="7hari">7 hari</button><button type="button" data-m="bulan-ini">Bulan ini</button><button type="button" data-m="bulan-lalu">Bulan lalu</button><button type="button" data-m="custom">Custom</button></div></div>
 <span id="dCus" class="cus" hidden><label>Dari<input type="date" id="dFrom"></label><label>Sampai<input type="date" id="dTo"></label></span>
 <label>Divisi<select id="fDiv"><option value="">Semua divisi</option></select></label>
 <span id="status">Memuat data…</span><button id="bSync" type="button">Muat ulang</button>
@@ -380,7 +380,7 @@ addEventListener('hashchange',route);
 /* ---------- filters ---------- */
 let dper={mode:'bulan-ini',from:'',to:''};
 function dRange(){const t=today(),mon=m=>({a:m+'-01',b:monthEnd(m),label:BLN[+m.slice(5)-1]+' '+m.slice(0,4)});
-switch(dper.mode){case 'hari-ini':return {a:t,b:t,label:'hari ini'};case '7hari':return {a:addDay(t,-6),b:t,label:'7 hari terakhir'};
+switch(dper.mode){case 'hari-ini':return {a:t,b:t,label:'hari ini'};case 'kemarin':{const y=addDay(t,-1);return {a:y,b:y,label:'kemarin'}}case '7hari':return {a:addDay(t,-6),b:t,label:'7 hari terakhir'};
 case 'bulan-lalu':return mon(prevMonth(t.slice(0,7)));case 'custom':{let a=dper.from||t,b=dper.to||t;if(a>b)[a,b]=[b,a];return {a,b,label:rangeTxt(a,b)}}default:return mon(t.slice(0,7))}}
 function syncD(){document.querySelectorAll('#dChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===dper.mode));$('#dCus').hidden=dper.mode!=='custom';if(dper.mode==='custom'){$('#dFrom').value=dper.from;$('#dTo').value=dper.to}}
 function filtered(){const R=dRange(),d=$('#fDiv').value;return all.filter(e=>e.tgl>=R.a&&e.tgl<=R.b&&(!d||e.divisi===d))}
