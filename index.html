@@ -231,6 +231,12 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.55}
 <div class="scroll"><table class="stack" id="tAdm"><thead><tr><th>Nama</th><th>Divisi</th><th>Akun pengguna</th><th>Aktif</th><th></th></tr></thead><tbody></tbody></table></div></fieldset>
 <p class="mut" style="font-size:13px;margin:10px 0 0">Mengganti nama admin juga mengganti nama di laporan lamanya.</p></div>
 
+<div class="card wide" id="cBackup"><h3>Cadangan data</h3><p class="mut">Unduh semua data ke satu file untuk disimpan, atau impor file cadangan (misalnya dari versi claude.ai).</p>
+<button type="button" class="btn" id="bBackup">Unduh semua data (JSON)</button><p id="bkInfo" class="mut" style="margin:12px 0 0" role="status"></p>
+<form id="fRestore" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"><h4 style="margin:0 0 6px;font-size:15px">Impor dari file cadangan</h4>
+<div class="row"><label>File cadangan (.json)<input id="rFile" type="file" accept=".json,application/json" required></label></div>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-weight:600;font-size:14px"><input type="checkbox" id="rReplace" checked style="width:20px;min-height:20px;margin-top:2px"> <span>Ganti semua laporan dan admin yang sudah ada di website ini<br><small class="mut" style="font-weight:400">Disarankan agar data tidak dobel. Akun pengguna, divisi, dan pengaturan tidak dihapus.</small></span></label>
+<button class="btn pri" id="bRestore">Impor data</button><p id="rInfo" class="mut" style="margin:12px 0 0" role="status"></p></form></div>
 <div class="card wide" id="cMigr" hidden><h3>Pindahkan data dari server lama</h3><p class="mut">Ambil semua laporan, admin, divisi, dan judul dari server Google Sheets (Apps Script) lalu simpan di server ini. Aman diulang: laporan yang sudah ada tidak akan dobel. Akun pengguna tidak ikut dipindah, buat ulang di bagian Pengguna.</p>
 <form id="fMigr" class="row" autocomplete="off"><label style="flex:1 1 100%">Alamat server lama (berakhiran /exec)<input id="mUrl" type="url" required value="https://script.google.com/macros/s/AKfycbxWa0M3R1DFEeR3DSE2cL9_bUS-94qghCOsCo4H3YIwAa7bA__q7cWITuer7-ql_2F6/exec"></label><label>Username di server lama<input id="mUser" required autocomplete="off"></label><label>Password di server lama<input id="mPass" type="password" required autocomplete="off"></label><button class="btn pri" id="bMigr">Pindahkan data</button></form>
 <p id="mInfo" class="mut" style="margin:12px 0 0" role="status"></p></div>
@@ -756,6 +762,19 @@ P.table([{t:'Admin',w:3.4},{t:'Omset',w:2.1,align:'right'},{t:'HPP',w:1.9,align:
 [...rows.map(a=>[a.key,F(a.omset),F(a.hpp),F(a.iklan),F(a.bonus),F(a.closing),F(a.n),sgn(a.n-(pa.get(a.key)||0),hasP&&pa.has(a.key))]),['Total',F(s.omset),F(s.hpp),F(s.iklan),F(s.bonus),F(s.closing),F(s.n),sgn(s.n-p.n,hasP)]],{totalLast:true});
 });
 saveFile(expName(R,'pdf'),bytes)}
+
+/* cadangan data (JSON) */
+function backupJson(){const t=today();return {name:'cadangan-laporan-'+t+'.json',data:JSON.stringify({app:'laporan-penghasilan',version:1,exported:new Date().toISOString(),cfg:{title:cfg.title||'',subtitle:cfg.subtitle||''},divisi:cfg.divisi||[],admins:admins.map(a=>({id:a.id,nama:a.nama,divisi:a.divisi,aktif:a.aktif!==false})),entries:all.map(e=>{const o={...e};delete o.oleh;return o})},null,1)}}
+$('#bBackup').onclick=()=>{if(!all.length){toast('Belum ada data');return}const b=backupJson();saveFile(b.name,b.data);$('#bkInfo').textContent=`${all.length} laporan, ${admins.length} admin, ${(cfg.divisi||[]).length} divisi dalam file ${b.name}.`};
+
+$('#fRestore').onsubmit=async e=>{e.preventDefault();const f=$('#rFile').files[0],info=$('#rInfo'),btn=$('#bRestore');if(!f)return;
+let d;try{d=JSON.parse(await f.text())}catch{info.textContent='File bukan JSON yang valid.';return}
+if(d.app!=='laporan-penghasilan'||!Array.isArray(d.entries)){info.textContent='Ini bukan file cadangan Laporan Penghasilan.';return}
+const rep=$('#rReplace').checked;busy(btn,true);info.textContent=`Mengimpor ${d.entries.length} laporan…`;
+try{const r=await api('importAll',{replace:rep,data:{entries:d.entries,admins:d.admins||[],divisi:d.divisi||[],cfg:d.cfg||{}}});await reload(true);
+info.textContent=`Selesai: ${r.entries} laporan, ${r.admins} admin, ${r.divisi} divisi baru${rep?' (data lama diganti)':''}.`;toast('Data cadangan berhasil diimpor');$('#fRestore').reset()}
+catch(err){info.textContent='Gagal: '+(err.message||err)}busy(btn,false)};
+
 $('#hCsv').onclick=exportCsv;$('#hPdf').onclick=exportPdf;
 function dataRows(){const q=$('#q').value.trim().toLowerCase();return filtered().filter(e=>!q||[e.admin,e.divisi,e.ket,e.pembeli,e.hp,e.platform,e.kirim,e.resi].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||a.admin.localeCompare(b.admin))}
 function exportDataPdf(){
@@ -836,7 +855,7 @@ else if(d.udel){delUsr=d.udel;renderUsers()}else if(d.udelno){delUsr=null;render
 else if(d.udelyes){const un=d.udelyes;delUsr=null;act('deleteUser',{username:un},'Akun '+un+' dihapus',b).catch(()=>{})}};
 $('#fPw').onsubmit=e=>{e.preventDefault();act('changePassword',{old:$('#pwOld').value,password:$('#pwNew').value},'Password Anda sudah diganti',e.submitter).then(()=>$('#fPw').reset()).catch(()=>{})};
 
-function renderSettings(){applyCfg();renderDivs();renderAdmins();renderUsers();$('#cMigr').hidden=!(apiUrl==='/api'&&me?.role==='pemilik');
+function renderSettings(){applyCfg();renderDivs();renderAdmins();renderUsers();$('#cMigr').hidden=!(apiUrl==='/api'&&me?.role==='pemilik');$('#fRestore').hidden=!(apiUrl==='/api'&&me?.role==='pemilik');$('#cBackup').hidden=!canAdmin;
 document.querySelectorAll('fieldset.adm').forEach(f=>f.disabled=!canAdmin);
 $('#sLock').hidden=canAdmin;$('#sLock').textContent=`Peran Anda: ${role}. Hanya pemilik dan editor yang bisa mengubah pengaturan.`;
 const m=myAdmin();$('#sLink').textContent=m?'Terhubung sebagai admin '+m.nama:'Belum terhubung ke admin mana pun.';
