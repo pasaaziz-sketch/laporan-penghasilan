@@ -1,0 +1,9 @@
+{
+  "name": "laporan-penghasilan-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server Laporan Penghasilan untuk VPS (Node.js 22+, SQLite bawaan)",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js" }
+}

@@ -70,3 +70,30 @@ Supaya nama admin langsung terisi di formulir saat orang itu login, buka **Penga
 - Data otomatis dimuat ulang setiap 2 menit, atau klik **Muat ulang** di atas.
 - Data juga bisa dilihat langsung di tab `DB_LAPORAN`. Hindari mengedit kolom `id`. Jangan mengedit tab `DB_PENGGUNA` dengan tangan.
 - Kuota gratis Apps Script cukup untuk tim kecil–menengah, kira-kira puluhan ribu permintaan per hari.
+
+---
+
+## Pasang di VPS sendiri (DigitalOcean, Ubuntu 22.04/24.04)
+
+Versi VPS memakai server Node.js dengan database SQLite di VPS Anda (folder `server/`), Nginx, dan HTTPS gratis dari Let's Encrypt. Google Sheets tidak dipakai lagi.
+
+1. **Arahkan domain ke VPS.** Di pengelola domain, buat **A record**: `laporan.namatoko.com` → IP Droplet. Tunggu beberapa menit.
+2. **Buka konsol Droplet.** Di DigitalOcean, buka Droplet → **Access → Launch Droplet Console**, atau masuk lewat SSH sebagai root.
+3. **Jalankan satu perintah ini** (ganti domain dan email):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/pasaaziz-sketch/laporan-penghasilan/main/deploy/install.sh -o install.sh && bash install.sh laporan.namatoko.com email@anda.com
+   ```
+   Skrip ini memasang Node.js 22, Nginx, Certbot, firewall, layanan otomatis (systemd), dan backup harian. Di akhir, skrip menampilkan **password login pertama** untuk akun `admin`. Catat, lalu ganti di **Pengaturan → Akun saya**.
+4. **Pindahkan data lama.** Masuk sebagai admin, buka **Pengaturan → Pindahkan data dari server lama**, isi username dan password server Google Sheets lama, lalu klik **Pindahkan data**. Langkah ini aman diulang karena data tidak akan dobel.
+5. Buat akun anggota tim di **Pengaturan → Pengguna**.
+
+**Perintah di VPS:**
+
+| Perintah | Fungsi |
+|---|---|
+| `laporan-update` | Ambil versi terbaru dari GitHub dan restart (otomatis backup dulu) |
+| `systemctl status laporan-penghasilan` | Cek apakah aplikasi berjalan |
+| `journalctl -u laporan-penghasilan -f` | Lihat log |
+| `laporan-backup` | Backup manual; backup otomatis tiap jam 02.15 ke `/var/backups/laporan-penghasilan` (disimpan 14 hari) |
+
+Database ada di `/var/lib/laporan-penghasilan/data.db`. Untuk menyalin backup ke komputer: `scp root@IP:/var/backups/laporan-penghasilan/*.gz .`

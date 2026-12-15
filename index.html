@@ -231,6 +231,9 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.55}
 <div class="scroll"><table class="stack" id="tAdm"><thead><tr><th>Nama</th><th>Divisi</th><th>Akun pengguna</th><th>Aktif</th><th></th></tr></thead><tbody></tbody></table></div></fieldset>
 <p class="mut" style="font-size:13px;margin:10px 0 0">Mengganti nama admin juga mengganti nama di laporan lamanya.</p></div>
 
+<div class="card wide" id="cMigr" hidden><h3>Pindahkan data dari server lama</h3><p class="mut">Ambil semua laporan, admin, divisi, dan judul dari server Google Sheets (Apps Script) lalu simpan di server ini. Aman diulang: laporan yang sudah ada tidak akan dobel. Akun pengguna tidak ikut dipindah, buat ulang di bagian Pengguna.</p>
+<form id="fMigr" class="row" autocomplete="off"><label style="flex:1 1 100%">Alamat server lama (berakhiran /exec)<input id="mUrl" type="url" required value="https://script.google.com/macros/s/AKfycbxWa0M3R1DFEeR3DSE2cL9_bUS-94qghCOsCo4H3YIwAa7bA__q7cWITuer7-ql_2F6/exec"></label><label>Username di server lama<input id="mUser" required autocomplete="off"></label><label>Password di server lama<input id="mPass" type="password" required autocomplete="off"></label><button class="btn pri" id="bMigr">Pindahkan data</button></form>
+<p id="mInfo" class="mut" style="margin:12px 0 0" role="status"></p></div>
 <div class="card wide" id="cUsers"><h3>Pengguna (akun login)</h3><p class="mut"><b>Pembaca</b> hanya melihat, <b>Kontributor</b> mengisi laporan, <b>Editor</b> juga mengubah pengaturan dan akun, <b>Pemilik</b> bisa semuanya termasuk akun pemilik.</p>
 <form id="fUsrAdd" class="row" style="margin-bottom:16px" autocomplete="off"><label>Username<input id="uName" required pattern="[a-z0-9_.\-]{3,30}" placeholder="mis. tasya" autocapitalize="none"></label><label>Nama lengkap<input id="uNama" maxlength="60" placeholder="mis. Tasya Putri"></label><label>Peran<select id="uRole"><option value="kontributor">Kontributor</option><option value="pembaca">Pembaca</option><option value="editor">Editor</option><option value="pemilik">Pemilik</option></select></label><label>Password<input id="uPass" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn pri">Tambah pengguna</button></form>
 <div class="scroll"><table class="stack" id="tUsr"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Aktif</th><th>Password</th><th></th></tr></thead><tbody></tbody></table></div></div>
@@ -833,11 +836,23 @@ else if(d.udel){delUsr=d.udel;renderUsers()}else if(d.udelno){delUsr=null;render
 else if(d.udelyes){const un=d.udelyes;delUsr=null;act('deleteUser',{username:un},'Akun '+un+' dihapus',b).catch(()=>{})}};
 $('#fPw').onsubmit=e=>{e.preventDefault();act('changePassword',{old:$('#pwOld').value,password:$('#pwNew').value},'Password Anda sudah diganti',e.submitter).then(()=>$('#fPw').reset()).catch(()=>{})};
 
-function renderSettings(){applyCfg();renderDivs();renderAdmins();renderUsers();
+function renderSettings(){applyCfg();renderDivs();renderAdmins();renderUsers();$('#cMigr').hidden=!(apiUrl==='/api'&&me?.role==='pemilik');
 document.querySelectorAll('fieldset.adm').forEach(f=>f.disabled=!canAdmin);
 $('#sLock').hidden=canAdmin;$('#sLock').textContent=`Peran Anda: ${role}. Hanya pemilik dan editor yang bisa mengubah pengaturan.`;
 const m=myAdmin();$('#sLink').textContent=m?'Terhubung sebagai admin '+m.nama:'Belum terhubung ke admin mana pun.';
 document.querySelectorAll('#form input,#form select,#form button,#imp').forEach(x=>x.disabled=!canWrite);$('#bImp').disabled=!canWrite||!pend.length}
+
+
+/* pindah data dari server lama (hanya di server VPS) */
+$('#fMigr').onsubmit=async e=>{e.preventDefault();const url=$('#mUrl').value.trim(),info=$('#mInfo'),btn=$('#bMigr');
+if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){info.textContent='Alamat harus berbentuk https://script.google.com/macros/s/…/exec';return}
+const old=async(action,p={})=>{const r=await fetch(url,{method:'POST',body:JSON.stringify({action,...p})});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data};
+busy(btn,true);try{info.textContent='Masuk ke server lama…';const lg=await old('login',{username:$('#mUser').value.trim(),password:$('#mPass').value});
+info.textContent='Mengambil data…';const d=await old('bootstrap',{token:lg.token});old('logout',{token:lg.token}).catch(()=>{});
+info.textContent=`Menyimpan ${d.entries.length} laporan ke server ini…`;
+const r=await api('importAll',{data:{entries:d.entries,admins:d.admins,divisi:d.divisi,cfg:d.cfg}});
+await reload(true);$('#mPass').value='';info.textContent=`Selesai: ${r.entries} laporan, ${r.admins} admin baru, ${r.divisi} divisi baru dipindahkan.`;toast('Data berhasil dipindahkan')}
+catch(err){info.textContent='Gagal: '+(err.message||err)}busy(btn,false)};
 
 /* ---------- masuk / keluar ---------- */
 function lock(){document.body.classList.add('locked');clearInterval(lock.t);setTimeout(()=>$('#lUser').focus(),50)}
