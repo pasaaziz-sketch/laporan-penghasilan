@@ -190,7 +190,7 @@ textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radiu
 </style>
 <section class="band view" id="v-data" hidden><div class="wrap">
 <h1 style="font-size:clamp(28px,4vw,40px)">Data laporan</h1>
-<div class="tools"><input id="q" type="search" placeholder="Cari admin, pembeli, no HP, no resi, platform…"><button class="btn" id="bCopy">Salin CSV</button></div>
+<div class="tools"><input id="q" type="search" placeholder="Cari admin, pembeli, no HP, no resi, platform…"><button class="btn" id="bCopy">Salin CSV</button><button class="btn pri" id="bDataPdf">Export PDF</button></div>
 <div class="scroll"><table class="stack" id="tData"><thead><tr><th>Tanggal</th><th>Admin</th><th>Pembeli</th><th class="num">Omset</th><th class="num">HPP</th><th class="num">Kirim/COD/Retur</th><th class="num">Iklan+Bonus</th><th class="num">Nett</th><th>Ket.</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
 <p class="mut" style="font-size:13px" id="dInfo"></p>
 </div></section>
@@ -363,7 +363,7 @@ nav .sm{display:none}
  .pchips{width:100%}.pchips button{flex:1 1 30%}
  h1{font-size:clamp(26px,7.5vw,34px)!important}
  .lede{font-size:15px}
- .tools{flex-wrap:nowrap}.tools input{flex:1 1 auto}.tools .btn{padding:0 14px;white-space:nowrap}
+ .tools{flex-wrap:wrap}.tools input{flex:1 1 100%}.tools .btn{flex:1;padding:0 14px;white-space:nowrap}
  .two>div,.card,.pfcard,.fig{border-radius:16px}
  .row>label{flex:1 1 100%}
  .preview{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 24px -12px rgb(0 0 0/.3);padding:12px 16px}
@@ -699,8 +699,8 @@ const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,55
 const winCh=c=>{const m={'–':150,'—':151,'·':183,'×':215,'−':45,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149};if(m[c])return m[c];const k=c.charCodeAt(0);return k<256?k:63};
 const strW=(t,sz,b)=>{let w=0;for(const ch of String(t)){const k=winCh(ch);w+=(k>=32&&k<127?HW[k-32]:556)}return w*sz/1000*(b?1.06:1)};
 function fitTxt(t,sz,b,max){t=String(t??'');if(strW(t,sz,b)<=max)return t;while(t.length>1&&strW(t+'…',sz,b)>max)t=t.slice(0,-1);return t+'…'}
-function makePdf(draw){
-const W=595.28,H=841.89,M=40,pages=[];let cur='',y=0;
+function makePdf(draw,opt){
+const LS=!!(opt&&opt.landscape),W=LS?841.89:595.28,H=LS?595.28:841.89,M=LS?32:40,pages=[];let cur='',y=0;
 const esc=t=>{let o='';for(const ch of String(t)){const k=winCh(ch);const c=String.fromCharCode(k);o+=(c==='\\'||c==='('||c===')')?'\\'+c:c}return o};
 const P={W,H,M,get y(){return y},set y(v){y=v},
 newPage(){if(cur)pages.push(cur);cur='';y=H-M},
@@ -709,13 +709,15 @@ cur+=`BT /${b?'F2':'F1'} ${sz} Tf ${c.join(' ')} rg ${tx.toFixed(2)} ${yy.toFixe
 rect(x,yy,w,h,c){cur+=`${c.join(' ')} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`},
 line(x1,y1,x2,y2,c=[0.85,0.83,0.8],lw=0.6){cur+=`${c.join(' ')} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S\n`},
 need(h){if(y-h<M+20)P.newPage()},
-table(cols,data,o={}){const total=cols.reduce((a,c)=>a+c.w,0),sc=(W-2*M)/total,ws=cols.map(c=>c.w*sc),rh=18,sz=8.6;
-const head=()=>{P.need(rh*2);P.rect(M,y-rh+4,W-2*M,rh,[0.93,0.95,0.94]);let x=M;cols.forEach((c,i)=>{const r=c.align==='right';P.text(fitTxt(c.t,sz,true,ws[i]-8),r?x+ws[i]-5:x+5,y-9,sz,{bold:true,align:r?'right':'left',color:[0.35,0.38,0.36]});x+=ws[i]});y-=rh};
-head();data.forEach((d,ri)=>{if(y-rh<M+20){P.newPage();head()}const last=o.totalLast&&ri===data.length-1;let x=M;
-if(last)P.line(M,y+3,W-M,y+3,[0.1,0.12,0.11],0.9);
+table(cols,data,o={}){const total=cols.reduce((a,c)=>a+c.w,0),sc=(W-2*M)/total,ws=cols.map(c=>c.w*sc),sz=o.sz||8.6,lh=sz+2.6,pad=5;
+const wrap=(t,b,max)=>{const out=[];for(const part of String(t??'').split('\n')){let line='';for(const w of part.split(' ')){const tr=line?line+' '+w:w;if(strW(tr,sz,b)<=max||!line)line=tr;else{out.push(line);line=w}}out.push(line)}
+if(out.length>2){out.length=2;out[1]=fitTxt(out[1]+' …',sz,b,max)}return out.map(l=>fitTxt(l,sz,b,max))};
+const head=()=>{const hh=lh+8;P.need(hh+lh*2);P.rect(M,y-hh+3,W-2*M,hh,[0.93,0.95,0.94]);let x=M;cols.forEach((c,i)=>{const r=c.align==='right';P.text(fitTxt(c.t,sz,true,ws[i]-2*pad),r?x+ws[i]-pad:x+pad,y-hh/2-1,sz,{bold:true,align:r?'right':'left',color:[0.35,0.38,0.36]});x+=ws[i]});y-=hh};
+head();data.forEach((d,ri)=>{const last=o.totalLast&&ri===data.length-1;const cells=cols.map((c,i)=>wrap(d[i],last||c.bold,ws[i]-2*pad));const n=Math.max(1,...cells.map(c=>c.length)),rh=n*lh+7;
+if(y-rh<M+20){P.newPage();head()}let x=M;if(last)P.line(M,y+2,W-M,y+2,[0.1,0.12,0.11],0.9);
 cols.forEach((c,i)=>{const r=c.align==='right',v=d[i];const neg=c.neg&&typeof v==='string'&&/^-/.test(v);
-P.text(fitTxt(v,sz,last||c.bold,ws[i]-8),r?x+ws[i]-5:x+5,y-9,sz,{bold:last||c.bold,align:r?'right':'left',color:neg?[0.64,0.22,0.3]:undefined});x+=ws[i]});
-y-=rh;if(!last)P.line(M,y+4,W-M,y+4)});y-=10}};
+cells[i].forEach((ln,k)=>P.text(ln,r?x+ws[i]-pad:x+pad,y-4-sz*0.8-k*lh,k?sz-0.6:sz,{bold:(last||c.bold)&&!k,align:r?'right':'left',color:neg?[0.64,0.22,0.3]:k?[0.42,0.45,0.43]:undefined}));x+=ws[i]});
+y-=rh;if(!last)P.line(M,y+2,W-M,y+2)});y-=10}};
 P.newPage();draw(P);pages.push(cur);
 const n=pages.length;pages.forEach((c,i)=>{pages[i]=c+`BT /F1 8 Tf 0.5 0.52 0.5 rg ${(W/2-12).toFixed(2)} 22 Td (${i+1} / ${n}) Tj ET\n`});
 const objs=[];const add=s=>{objs.push(s);return objs.length};
@@ -747,11 +749,32 @@ P.table([{t:'Divisi',w:3},{t:'Omset',w:2,align:'right'},{t:'Biaya iklan',w:2,ali
 if(multi){P.need(60);P.text('Per hari',M,P.y,11,{bold:true,color:ink});P.y-=10;
 P.table([{t:'Tanggal',w:3},{t:'Omset',w:2,align:'right'},{t:'Nett profit',w:2,align:'right',bold:true}],byDay.map(d=>[HARI[toD(d.key).getDay()]+', '+tglPendek(d.key,true),F(d.omset),F(d.n)]))}
 P.need(60);P.text('Per admin',M,P.y,11,{bold:true,color:ink});P.y-=10;
-P.table([{t:'Admin',w:3.8},{t:'Omset',w:2.2,align:'right'},{t:'HPP',w:2,align:'right'},{t:'Iklan',w:1.9,align:'right'},{t:'Bonus',w:1.5,align:'right'},{t:'Closing',w:1.3,align:'right'},{t:'Nett',w:2.2,align:'right',bold:true},{t:'vs '+pl,w:2.5,align:'right',neg:true}],
+P.table([{t:'Admin',w:3.4},{t:'Omset',w:2.1,align:'right'},{t:'HPP',w:1.9,align:'right'},{t:'Iklan',w:1.8,align:'right'},{t:'Bonus',w:1.5,align:'right'},{t:'Closing',w:1.6,align:'right'},{t:'Nett',w:2.1,align:'right',bold:true},{t:'vs '+pl,w:2.9,align:'right',neg:true}],
 [...rows.map(a=>[a.key,F(a.omset),F(a.hpp),F(a.iklan),F(a.bonus),F(a.closing),F(a.n),sgn(a.n-(pa.get(a.key)||0),hasP&&pa.has(a.key))]),['Total',F(s.omset),F(s.hpp),F(s.iklan),F(s.bonus),F(s.closing),F(s.n),sgn(s.n-p.n,hasP)]],{totalLast:true});
 });
 saveFile(expName(R,'pdf'),bytes)}
 $('#hCsv').onclick=exportCsv;$('#hPdf').onclick=exportPdf;
+function dataRows(){const q=$('#q').value.trim().toLowerCase();return filtered().filter(e=>!q||[e.admin,e.divisi,e.ket,e.pembeli,e.hp,e.platform,e.kirim,e.resi].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||a.admin.localeCompare(b.admin))}
+function exportDataPdf(){
+const F=dataRows();if(!F.length){toast('Tidak ada data untuk diekspor');return}
+const R=dRange(),dv=$('#fDiv').value,q=$('#q').value.trim(),s=sum(F),Fm=v=>fmt.format(Math.round(v||0));
+const ink=[0.09,0.13,0.11],mut=[0.42,0.45,0.43],teal=[0.06,0.36,0.29];
+const bytes=makePdf(P=>{const {M,W}=P;
+P.rect(0,P.H-6,W,6,teal);
+P.text(cfg.title||'Laporan Penghasilan',M,P.y-6,9,{color:mut});P.y-=28;
+P.text('Data pesanan',M,P.y,18,{bold:true,color:ink});
+P.text('Nett profit '+(s.n<0?'-':'')+'Rp '+Fm(Math.abs(s.n)),W-M,P.y,14,{bold:true,align:'right',color:s.n<0?[0.64,0.22,0.3]:teal});P.y-=16;
+const per=R.a===R.b?tglPendek(R.a,true):tglPendek(R.a,true)+' - '+tglPendek(R.b,true);
+P.text(`Periode ${per}${dv?' · divisi '+dv:''}${q?' · pencarian "'+q+'"':''} · ${F.length} baris · dibuat ${nowTxt()}`,M,P.y,8.5,{color:mut});
+P.text(`Omset Rp ${Fm(s.omset)}  ·  HPP Rp ${Fm(s.hpp)}  ·  Iklan+bonus Rp ${Fm(s.iklan+s.bonus)}`,W-M,P.y,8.5,{align:'right',color:mut});P.y-=20;
+const nm=e=>[e.pembeli,e.hp].filter(Boolean).join('\n'),kr=e=>[[e.platform,e.kirim].filter(Boolean).join(' · '),e.resi].filter(Boolean).join('\n');
+P.table([{t:'Tanggal',w:1.4},{t:'Admin',w:2.8},{t:'Pembeli',w:3.2},{t:'Platform · kirim / resi',w:3.6},{t:'Omset',w:1.9,align:'right'},{t:'HPP',w:1.6,align:'right'},{t:'Kirim/COD/Retur',w:2.4,align:'right'},{t:'Iklan+Bonus',w:1.8,align:'right'},{t:'Nett',w:1.9,align:'right',bold:true,neg:true},{t:'Ket.',w:2.2}],
+[...F.map(e=>{const n=nett(e);return [tglPendek(e.tgl),e.admin,nm(e),kr(e),Fm(e.omset),Fm(e.hpp),Fm((e.ongkir||0)-(e.cbongkir||0)+(e.cod||0)+(e.retur||0)),Fm((e.iklan||0)+(e.bonus||0)),(n<0?'-':'')+Fm(Math.abs(n)),e.ket||'']}),
+['Total ('+F.length+')','','','',Fm(s.omset),Fm(s.hpp),Fm(s.ongkir-s.cbongkir+s.cod+s.retur),Fm(s.iklan+s.bonus),(s.n<0?'-':'')+Fm(Math.abs(s.n)),'']],{totalLast:true,sz:7.8});
+},{landscape:true});
+const tag=R.a===R.b?R.a:R.a+'_sd_'+R.b;saveFile('data-pesanan-'+tag+(dv?'-'+dv.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'.pdf',bytes)}
+$('#bDataPdf').onclick=exportDataPdf;
+
 
 /* ---------- pengaturan ---------- */
 const initial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
