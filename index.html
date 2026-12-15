@@ -327,6 +327,14 @@ body.locked header{background:transparent;border-bottom-color:transparent;backdr
 .lcard h2{font-size:32px!important}
 .lcard .me{background:var(--soft)!important}
 @media(max-width:700px){header .wrap{gap:8px}nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}nav a{flex:none}}
+/* kartu angka: 3 per baris, huruf menyesuaikan lebar kartu */
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi{container-type:inline-size;min-width:0;overflow:hidden}
+.kpi strong{font-size:clamp(17px,10.5cqi,30px);white-space:nowrap;line-height:1.15}
+.pfcards .kpi strong{white-space:normal;font-size:clamp(16px,7.5cqi,24px)}
+
 </style>
 
 
